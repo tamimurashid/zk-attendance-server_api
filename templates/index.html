@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZK Attendance Console</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --line: #d9dee7;
+      --text: #1c2430;
+      --muted: #667085;
+      --blue: #1f6feb;
+      --green: #16833a;
+      --red: #b42318;
+      --amber: #a15c07;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 4;
+    }
+
+    .topbar {
+      align-items: center;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 18px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    main {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 360px minmax(0, 1fr);
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .section-head {
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+
+    h2 {
+      font-size: 15px;
+      margin: 0;
+    }
+
+    form,
+    .panel-body {
+      padding: 14px;
+    }
+
+    label {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+      font-weight: 650;
+      margin-bottom: 5px;
+    }
+
+    input,
+    select {
+      background: #fff;
+      border: 1px solid #c7ced9;
+      border-radius: 6px;
+      color: var(--text);
+      font: inherit;
+      height: 36px;
+      padding: 7px 9px;
+      width: 100%;
+    }
+
+    input[type="checkbox"] {
+      height: 16px;
+      width: 16px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .check-row {
+      align-items: center;
+      display: flex;
+      gap: 8px;
+      margin: 4px 0 12px;
+    }
+
+    .check-row label {
+      color: var(--text);
+      margin: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      align-items: center;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      font: inherit;
+      font-weight: 650;
+      gap: 6px;
+      min-height: 36px;
+      padding: 7px 11px;
+    }
+
+    button.primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #fff;
+      border-color: #c7ced9;
+      color: var(--text);
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .status {
+      border-radius: 6px;
+      margin: 12px 14px 0;
+      padding: 9px 10px;
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    .status.ok {
+      background: #eaf7ee;
+      color: var(--green);
+    }
+
+    .status.warn {
+      background: #fff6e6;
+      color: var(--amber);
+    }
+
+    .status.error {
+      background: #fdeceb;
+      color: var(--red);
+    }
+
+    .toolbar {
+      align-items: end;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: minmax(180px, 260px) auto auto 1fr;
+      padding: 14px;
+    }
+
+    .counts {
+      align-items: center;
+      color: var(--muted);
+      display: flex;
+      justify-content: flex-end;
+      min-height: 36px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 220px);
+    }
+
+    table {
+      border-collapse: collapse;
+      min-width: 780px;
+      width: 100%;
+    }
+
+    th,
+    td {
+      border-top: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f3f6;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 750;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    td {
+      max-width: 320px;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 22px 14px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .counts {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar,
+      main {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .two,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1>ZK Attendance Console</h1>
+      <div class="small" id="serviceStatus">Checking server</div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="section-head">
+        <h2>Register User</h2>
+      </div>
+      <div id="registerStatus" class="status"></div>
+      <form id="registerForm">
+        <div class="grid">
+          <div>
+            <label for="serialNumber">Device Serial</label>
+            <input id="serialNumber" name="serial_number" value="GED7261001013" autocomplete="off">
+          </div>
+          <div class="two grid">
+            <div>
+              <label for="userId">User ID</label>
+              <input id="userId" name="user_id" required autocomplete="off">
+            </div>
+            <div>
+              <label for="name">Name</label>
+              <input id="name" name="name" required autocomplete="off">
+            </div>
+          </div>
+          <div class="two grid">
+            <div>
+              <label for="privilege">Privilege</label>
+              <select id="privilege" name="privilege">
+                <option value="0">User</option>
+                <option value="14">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label for="card">Card</label>
+              <input id="card" name="card" autocomplete="off">
+            </div>
+          </div>
+          <div class="two grid">
+            <div>
+              <label for="password">Password</label>
+              <input id="password" name="password" autocomplete="off">
+            </div>
+            <div>
+              <label for="fingerId">Finger Slot</label>
+              <input id="fingerId" name="finger_id" value="6" autocomplete="off">
+            </div>
+          </div>
+          <div class="check-row">
+            <input id="enrollFingerprint" name="enroll_fingerprint" type="checkbox">
+            <label for="enrollFingerprint">Try remote fingerprint enrollment</label>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Register User</button>
+            <button class="secondary" type="button" id="syncButton">Sync Users</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Database</h2>
+      </div>
+      <div class="toolbar">
+        <div>
+          <label for="tableSelect">Table</label>
+          <select id="tableSelect">
+            <option value="attendance">Attendance</option>
+            <option value="users">Users</option>
+            <option value="fingerprint_templates">Fingerprints</option>
+            <option value="raw_device_pushes">Raw Pushes</option>
+            <option value="device_commands">Device Commands</option>
+            <option value="commands">Queued Commands</option>
+            <option value="command_responses">Command Results</option>
+          </select>
+        </div>
+        <button class="secondary" id="refreshButton" type="button">Refresh</button>
+        <button class="secondary" id="latestButton" type="button">Latest</button>
+        <div class="counts" id="rowCount"></div>
+      </div>
+      <div class="table-wrap" id="tableWrap">
+        <div class="empty">Loading rows</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tableSelect = document.getElementById("tableSelect");
+    const tableWrap = document.getElementById("tableWrap");
+    const rowCount = document.getElementById("rowCount");
+    const serviceStatus = document.getElementById("serviceStatus");
+    const registerStatus = document.getElementById("registerStatus");
+    const registerForm = document.getElementById("registerForm");
+    const syncButton = document.getElementById("syncButton");
+    const refreshButton = document.getElementById("refreshButton");
+    const latestButton = document.getElementById("latestButton");
+
+    const tableColumns = {
+      attendance: ["id", "user_id", "user_name", "punch_time", "verify_type", "status", "serial_number", "device_ip", "created_at"],
+      users: ["user_id", "name", "privilege", "card", "group_id", "serial_number", "updated_at"],
+      fingerprint_templates: ["id", "user_id", "finger_id", "template_size", "valid", "serial_number", "updated_at"],
+      raw_device_pushes: ["id", "serial_number", "table_name", "device_ip", "body", "created_at"],
+      device_commands: ["command_id", "serial_number", "command_type", "status", "return_code", "queued_at", "sent_at", "acknowledged_at", "command_text"],
+      commands: ["command_id", "serial_number", "command_type", "status", "return_code", "queued_at", "sent_at", "acknowledged_at", "command"],
+      command_responses: ["id", "serial_number", "command_id", "command", "return_code", "created_at", "raw"]
+    };
+
+    function setStatus(node, message, type) {
+      node.textContent = message || "";
+      node.className = message ? `status ${type || "ok"}` : "status";
+    }
+
+    function formatValue(value) {
+      if (value === null || value === undefined || value === "") return "";
+      if (typeof value === "object") return JSON.stringify(value);
+      return String(value);
+    }
+
+    function escapeHtml(value) {
+      return formatValue(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[character]));
+    }
+
+    function renderTable(rows, selectedTable) {
+      const columns = tableColumns[selectedTable] || Object.keys(rows[0] || {});
+      rowCount.textContent = `${rows.length} row${rows.length === 1 ? "" : "s"}`;
+
+      if (!rows.length) {
+        tableWrap.innerHTML = '<div class="empty">No rows found</div>';
+        return;
+      }
+
+      const head = columns.map(column => `<th>${escapeHtml(column)}</th>`).join("");
+      const body = rows.map(row => {
+        const cells = columns.map(column => `<td>${escapeHtml(row[column])}</td>`).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+
+      tableWrap.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function loadStatus() {
+      try {
+        const response = await fetch("/api/status");
+        const data = await response.json();
+        serviceStatus.textContent = `${data.service} is ${data.status}`;
+      } catch (error) {
+        serviceStatus.textContent = "Server status unavailable";
+      }
+    }
+
+    async function loadTable() {
+      refreshButton.disabled = true;
+      const selectedTable = tableSelect.value;
+
+      try {
+        const url = selectedTable === "commands"
+          ? "/device/commands"
+          : selectedTable === "command_responses"
+            ? "/device/command-responses"
+            : `/db/${selectedTable}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!data.success) throw new Error(data.message || "Request failed");
+
+        const rows = selectedTable === "commands"
+          ? data.commands
+          : selectedTable === "command_responses"
+            ? data.responses
+            : data.rows;
+        renderTable(rows || [], selectedTable);
+      } catch (error) {
+        rowCount.textContent = "";
+        tableWrap.innerHTML = `<div class="empty">${error.message}</div>`;
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+
+    async function postJson(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Request failed");
+      }
+      return data;
+    }
+
+    registerForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const submitButton = registerForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      setStatus(registerStatus, "Registering user", "warn");
+
+      const form = new FormData(registerForm);
+      const payload = Object.fromEntries(form.entries());
+      payload.enroll_fingerprint = document.getElementById("enrollFingerprint").checked;
+      payload.overwrite = true;
+
+      try {
+        const data = await postJson("/device/register-user", payload);
+        setStatus(registerStatus, `${data.message} Waiting for K40 Pro to poll the command.`, "ok");
+        registerForm.reset();
+        document.getElementById("serialNumber").value = payload.serial_number || "GED7261001013";
+        document.getElementById("fingerId").value = "6";
+        document.getElementById("enrollFingerprint").checked = false;
+        tableSelect.value = "commands";
+        await loadTable();
+      } catch (error) {
+        setStatus(registerStatus, error.message, "error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    syncButton.addEventListener("click", async () => {
+      syncButton.disabled = true;
+      setStatus(registerStatus, "Queueing sync", "warn");
+      const serialNumber = document.getElementById("serialNumber").value.trim();
+
+      try {
+        await postJson("/device/request-sync", { serial_number: serialNumber || undefined });
+        setStatus(registerStatus, "Sync command queued", "ok");
+        tableSelect.value = "commands";
+        await loadTable();
+      } catch (error) {
+        setStatus(registerStatus, error.message, "error");
+      } finally {
+        syncButton.disabled = false;
+      }
+    });
+
+    refreshButton.addEventListener("click", loadTable);
+    tableSelect.addEventListener("change", loadTable);
+    latestButton.addEventListener("click", () => {
+      tableSelect.value = "attendance";
+      loadTable();
+    });
+
+    loadStatus();
+    loadTable();
+    setInterval(loadTable, 15000);
+  </script>
+</body>
+</html>
